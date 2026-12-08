@@ -766,10 +766,18 @@ function buildLeft(){
   left.appendChild(h("p",{class:"err",id:"sc-err"}));
   left.appendChild(h("button",{class:"btn primary",id:"sc-save",text:"Als eigenes Szenario speichern",onclick:saveScenario}));
   left.appendChild(h("p",{class:"hint",text:"Legt eine Kopie der gerade offenen Variante mit deinen Änderungen an. Die Ausgangsvariante bleibt, wie sie zuletzt gespeichert war."}));
-  left.appendChild(h("h2",{text:"Layout als Text"}));
-  var ta=h("textarea",{id:"io",rows:"3","aria-label":"Layout als Text",placeholder:"Hier erscheint das Layout zum Kopieren. Ein kopiertes Layout lässt sich hier einfügen und laden."});
+  left.appendChild(h("h2",{text:"Szenario teilen"}));
+  var lnk=h("button",{class:"btn",id:"sh-link",text:"Link kopieren",onclick:shareLink}); lnk.hidden=!canLink();
+  left.appendChild(h("div",{class:"row"},[lnk,h("button",{class:"btn",id:"sh-file",text:"Als Datei exportieren",onclick:exportScenario})]));
+  left.appendChild(h("p",{class:"hint",text:"Teilt nur die gerade offene Variante. Wer den Link öffnet oder die Datei importiert, bekommt sie als zusätzliche Variante."}));
+  left.appendChild(h("h2",{text:"Szenario importieren"}));
+  var ta=h("textarea",{id:"io",rows:"2","aria-label":"Link oder Text eines Szenarios",placeholder:"Link eines Szenarios hier einfügen"});
   left.appendChild(ta);
-  left.appendChild(h("div",{class:"row"},[h("button",{class:"btn",text:"Kopieren",onclick:function(){ta.value=JSON.stringify(S);ta.select();try{navigator.clipboard.writeText(ta.value).then(function(){note("Layout kopiert");},function(){note("Text ist markiert, bitte mit Strg+C kopieren");});}catch(e){note("Text ist markiert, bitte mit Strg+C kopieren");}}}),h("button",{class:"btn",text:"Laden",onclick:function(){try{var n=JSON.parse(ta.value);if(!n.variants)throw 0;push();n.rev=S.rev;S=n;sel=null;mergeCats();changed();renderAll();buildLeft();note("Layout geladen");}catch(e){note("Das ist kein gültiges Layout");}}})]));
+  var fi=h("input",{type:"file",id:"im-file",accept:".json,.html,application/json,text/html","aria-label":"Szenario-Datei auswählen"}); fi.hidden=true;
+  fi.addEventListener("change",function(){var f=fi.files&&fi.files[0]; fi.value=""; if(f)importFile(f);});
+  left.appendChild(fi);
+  left.appendChild(h("div",{class:"row"},[h("button",{class:"btn",id:"im-text",text:"Link importieren",onclick:function(){importText(ta.value);}}),h("button",{class:"btn",id:"im-pick",text:"Datei importieren",onclick:function(){fi.click();}})]));
+  left.appendChild(h("p",{class:"hint",text:"Deine vorhandenen Varianten bleiben unverändert."}));
   left.appendChild(h("p",{class:"hint",text:"Ziehen verschiebt, die Ecken ändern die Größe, der runde Griff dreht. Mausrad oder zwei Finger zoomen. Entf löscht, R dreht um 15 Grad, Strg+D dupliziert."}));
 }
 function note(t){statusEl.textContent=t; clearTimeout(note.t); note.t=setTimeout(showStatus,2500);}
@@ -875,7 +883,7 @@ function addPreset(p){push(); var r=cv.getBoundingClientRect(); var c={x:(r.widt
 function addCat(){var n=document.getElementById("cat-name"),c=document.getElementById("cat-col"),er=document.getElementById("cat-err"),name=n.value.trim().slice(0,28); if(!name){er.textContent="Bitte gib dem Bereich einen Namen.";n.focus();return;} var col=/^#[0-9a-fA-F]{6}$/.test(c.value)?c.value:"#5b8def"; push(); S.cats=S.cats||{}; var key="u"+Date.now().toString(36); S.cats[key]=[name,col]; mergeCats(); changed(); buildLeft(); renderAll(); note("Bereich „"+name+"“ angelegt");}
 function dupSel(){var it=sel&&find(sel); if(!it)return; push(); var n=JSON.parse(JSON.stringify(it)); n.id=uid++; n.x+=0.4; n.y+=0.4; V().items.push(n); sel=n.id; changed(); renderAll();}
 function delSel(){var it=sel&&find(sel); if(!it)return; push(); var a=V().items; a.splice(a.indexOf(it),1); sel=null; changed(); renderAll();}
-function saveScenario(){var n=document.getElementById("sc-name"),b=document.getElementById("sc-by"),er=document.getElementById("sc-err"); var name=n.value.trim().slice(0,40); if(!name){er.textContent="Bitte gib dem Szenario einen Namen.";n.focus();return;} push(); var src=S.active,nv=JSON.parse(JSON.stringify(V())),by=b.value.trim().slice(0,24); nv.name="Szenario: "+name+(by?" ("+by+")":""); nv.own=true; nv.items.forEach(function(i){i.id=uid++;}); try{var sv0=SAVED0&&JSON.parse(SAVED0); if(sv0&&sv0.variants[src]&&sv0.variants[src].name===S.variants[src].name){S.variants[src]=sv0.variants[src];}}catch(e){} S.variants.push(nv); S.active=S.variants.length-1; sel=null; opt.ov=false; changed(); renderAll(); if(artifact){saveShared();}else{note("Szenario angelegt. Mit „Als Datei speichern“ kannst du es weitergeben.");}}
+function saveScenario(){var n=document.getElementById("sc-name"),b=document.getElementById("sc-by"),er=document.getElementById("sc-err"); var name=n.value.trim().slice(0,40); if(!name){er.textContent="Bitte gib dem Szenario einen Namen.";n.focus();return;} push(); var src=S.active,nv=JSON.parse(JSON.stringify(V())),by=b.value.trim().slice(0,24); nv.name="Szenario: "+name+(by?" ("+by+")":""); nv.own=true; nv.items.forEach(function(i){i.id=uid++;}); try{var sv0=SAVED0&&JSON.parse(SAVED0); if(sv0&&sv0.variants[src]&&sv0.variants[src].name===S.variants[src].name){S.variants[src]=sv0.variants[src];}}catch(e){} S.variants.push(nv); S.active=S.variants.length-1; sel=null; opt.ov=false; changed(); renderAll(); if(artifact){saveShared();}else{note("Szenario angelegt. Unter „Szenario teilen“ kannst du es weitergeben.");}}
 function dupVariant(){push(); var n=JSON.parse(JSON.stringify(V())); n.name=n.name+" (Kopie)"; n.items.forEach(function(i){i.id=uid++;}); S.variants.push(n); S.active=S.variants.length-1; sel=null; changed(); renderAll();}
 function delVariant(){if(S.variants.length<2){note("Die letzte Variante bleibt erhalten");return;} push(); S.variants.splice(S.active,1); S.active=Math.max(0,S.active-1); sel=null; changed(); renderAll(); note("Variante gelöscht, Rückgängig holt sie zurück");}
 function renVariant(){var t=tabs.children[S.active]; if(!t)return; var inp=h("input",{type:"text",id:"ren",class:"ren",value:V().name,"aria-label":"Name der Variante"}); t.replaceWith(inp); inp.focus(); inp.select(); function done(){var v=inp.value.trim().slice(0,50); if(v&&v!==V().name){push();V().name=v;changed();} renderAll();} inp.addEventListener("blur",done); inp.addEventListener("keydown",function(e){if(e.key==="Enter")inp.blur(); e.stopPropagation();});}
@@ -920,6 +928,44 @@ cv.addEventListener("keydown",function(e){
   if(e.key.toLowerCase()==="r"){push();it.rot=(it.rot+15)%360;changed();renderItems();buildSide();}
 });
 
+/* sharing: one variant travels as a link (#s=...) or a .json file and is added as a new variant on import */
+function canLink(){return !window.claude&&/^https?:$/.test(location.protocol);}
+function r3(n){return Math.round(n*1000)/1000;}
+function packScenario(v){var cats={}; var items=v.items.map(function(i){if(S.cats&&S.cats[i.cat])cats[i.cat]=S.cats[i.cat]; return {name:i.name,cat:i.cat,kind:i.kind,x:r3(i.x),y:r3(i.y),w:r3(i.w),h:r3(i.h),rot:r3(i.rot||0)};}); var o={typ:"raumplaner-szenario",v:1,name:v.name,items:items}; if(Object.keys(cats).length)o.cats=cats; return o;}
+function sig(items){return JSON.stringify(items.map(function(i){return [i.name,i.cat,i.kind,r3(i.x),r3(i.y),r3(i.w),r3(i.h),r3(i.rot||0)];}));}
+function b64e(u){var s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function b64d(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function pipe(u,ts){return new Response(new Blob([u]).stream().pipeThrough(ts)).arrayBuffer().then(function(b){return new Uint8Array(b);});}
+function encodeSc(o){var u=new TextEncoder().encode(JSON.stringify(o)); if(typeof CompressionStream==="function"){return pipe(u,new CompressionStream("deflate-raw")).then(function(z){return "z"+b64e(z);},function(){return "j"+b64e(u);});} return Promise.resolve("j"+b64e(u));}
+function decodeSc(t){var u; try{u=b64d(t.slice(1));}catch(e){return Promise.reject(e);} var p; if(t.charAt(0)==="z"){if(typeof DecompressionStream!=="function")return Promise.reject(new Error("nozip")); p=pipe(u,new DecompressionStream("deflate-raw"));}else{p=Promise.resolve(u);} return p.then(function(b){if(b.length>2000000)throw new Error("big"); return JSON.parse(new TextDecoder().decode(b));});}
+function shareLink(){var v=V(),ta=document.getElementById("io"); encodeSc(packScenario(v)).then(function(code){var url=location.href.split("#")[0]+"#s="+code; if(ta){ta.value=url;ta.select();} var manual=function(){note("Link steht im Textfeld, bitte mit Strg+C kopieren");}; try{navigator.clipboard.writeText(url).then(function(){note("Link zu „"+v.name+"“ kopiert");},manual);}catch(e){manual();}},function(){note("Link ließ sich nicht erzeugen, bitte als Datei exportieren");});}
+function exportScenario(){var v=V(); try{var slug=v.name.replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g,"-").replace(/^-+|-+$/g,"").slice(0,50)||"Szenario"; var b=new Blob([JSON.stringify(packScenario(v))],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Raumplaner-"+slug+".json";document.body.appendChild(a);a.click();a.remove();note("Szenario als Datei gespeichert");}catch(e){note("Speichern als Datei geht hier nicht");}}
+function cleanItems(arr,map){var out=[]; if(!Array.isArray(arr))return out; arr.slice(0,600).forEach(function(i){if(!i||typeof i!=="object")return; var x=Number(i.x),y=Number(i.y),w=Number(i.w),hh=Number(i.h),rot=Number(i.rot||0); if(!isFinite(x)||!isFinite(y)||!isFinite(w)||!isFinite(hh)||!isFinite(rot))return; var cat=map&&map[i.cat]||i.cat; if(typeof cat!=="string"||!Object.prototype.hasOwnProperty.call(CATS,cat))cat="frei"; out.push({id:uid++,name:String(i.name==null?"":i.name).slice(0,80),cat:cat,kind:i.kind==="zone"?"zone":"item",x:Math.max(-500,Math.min(500,x)),y:Math.max(-500,Math.min(500,y)),w:Math.max(0.05,Math.min(200,w)),h:Math.max(0.05,Math.min(200,hh)),rot:rot%360});}); return out;}
+function takeCats(cats){var map={}; if(!cats||typeof cats!=="object")return map; Object.keys(cats).slice(0,60).forEach(function(k){var c=cats[k]; if(!/^u[a-z0-9]{1,20}$/.test(k)||!Array.isArray(c)||!/^#[0-9a-fA-F]{6}$/.test(c[1]))return; var def=[String(c[0]).slice(0,28),c[1]]; S.cats=S.cats||{}; var same=Object.keys(S.cats).filter(function(e){return S.cats[e][0]===def[0]&&S.cats[e][1]===def[1];}); if(same.indexOf(k)>=0)return; if(same.length){map[k]=same[0];return;} var nk=k; while(S.cats[nk]||Object.prototype.hasOwnProperty.call(CATS,nk))nk="u"+Math.random().toString(36).slice(2,10); if(nk!==k)map[k]=nk; S.cats[nk]=def;}); mergeCats(); return map;}
+/* returns the number of variants added; variants that are already there are only opened */
+function importData(o){
+  var list=[],cats=null;
+  if(o&&o.typ==="raumplaner-szenario"&&Array.isArray(o.items)){list=[o];cats=o.cats;}
+  else if(o&&Array.isArray(o.variants)){list=o.variants.filter(function(v){return v&&Array.isArray(v.items);}).slice(0,40);cats=o.cats;}
+  if(!list.length){note("Das ist kein gültiges Szenario");return 0;}
+  var before=JSON.stringify(S),map=takeCats(cats),added=0,last=-1,lastName="";
+  list.forEach(function(v){
+    var items=cleanItems(v.items,map),name=String(v.name==null?"":v.name).trim().slice(0,80)||"Importiertes Szenario",s=sig(items),hit=-1;
+    S.variants.forEach(function(e,i){if(hit<0&&sig(e.items)===s)hit=i;});
+    if(hit>=0){last=hit;lastName=S.variants[hit].name;return;}
+    var base=name,k=2; while(S.variants.some(function(e){return e.name===name;})){name=base+" ("+k+")";k++;}
+    S.variants.push({name:name,items:items,own:true}); last=S.variants.length-1; lastName=name; added++;
+  });
+  if(!added){S=JSON.parse(before); mergeCats(); S.active=last; opt.ov=false; sel=null; renderAll(); note("„"+lastName+"“ ist schon vorhanden"); return 0;}
+  undo.push(before); if(undo.length>60)undo.shift();
+  S.active=last; opt.ov=false; sel=null; changed(); buildLeft(); renderAll();
+  note(added===1?"Szenario „"+lastName+"“ importiert":added+" Szenarien importiert");
+  return added;
+}
+function importCode(code){return decodeSc(code).then(importData,function(e){note(e&&e.message==="nozip"?"Dieser Browser kann den Link nicht lesen, bitte die Datei nutzen":"Der Link enthält kein gültiges Szenario");return 0;});}
+function importText(raw){var t=String(raw||"").trim(); if(!t){note("Bitte zuerst einen Link einfügen");return;} var m=/#s=([zj][A-Za-z0-9_-]+)/.exec(t)||/^([zj][A-Za-z0-9_-]{20,})$/.exec(t); if(m){importCode(m[1]);return;} var o=null; try{o=JSON.parse(t);}catch(e){} importData(o);}
+function importFile(f){if(f.size>8000000){note("Die Datei ist zu groß");return;} var rd=new FileReader(); rd.onerror=function(){note("Die Datei ließ sich nicht lesen");}; rd.onload=function(){var t=String(rd.result||""),o=null; try{if(/^\s*</.test(t)){var el=new DOMParser().parseFromString(t,"text/html").getElementById("state"); o=JSON.parse(el.textContent);}else{o=JSON.parse(t);}}catch(e){} importData(o);}; rd.readAsText(f);}
+function importHash(){var m=/^#s=([zj][A-Za-z0-9_-]+)$/.exec(location.hash); if(!m)return; try{history.replaceState(null,"",location.pathname+location.search);}catch(e){} importCode(m[1]);}
 function buildDoc(state){
   var j=JSON.stringify(state).replace(/</g,"\\u003c");
   return '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+TITLE+'</title><meta name="claude:search" content="'+SEARCH+'">'+FONTS+'<style id="st">'+stEl.textContent+'</style></head><body><div id="root"></div><script type="text/plain" id="plan">'+planEl.textContent+'</scr'+'ipt><script type="application/json" id="state">'+j+'</scr'+'ipt><script id="app">'+appEl.textContent+'</scr'+'ipt></body></html>';
@@ -931,6 +977,7 @@ function saveShared(){
   artifact.publish(buildDoc(out)).then(function(){try{localStorage.removeItem(LSKEY);}catch(e){} dirty=false; statusEl.textContent="Gespeichert, die Seite lädt neu";},function(err){saveBtn.disabled=false; var c=err&&(err.code||err.message)||""; statusEl.textContent=/conflict/.test(c)?"Jemand anderes hat gerade gespeichert, die Seite lädt den neuen Stand":(/not_/.test(c)?"Du hast hier nur Leserechte. Deine Änderungen bleiben in diesem Browser.":"Speichern hat nicht geklappt. Bitte später noch einmal versuchen.");});
 }
 buildLeft(); applyOpts(); renderAll(); showStatus();
+importHash(); window.addEventListener("hashchange",importHash);
 requestAnimationFrame(fit); window.addEventListener("resize",function(){renderHandles();});
 if(window.claude&&typeof window.claude.use==="function"){window.claude.use("artifact").then(function(a){if(a){artifact=a;saveBtn.hidden=false;showStatus();}},function(){});}
 })();
